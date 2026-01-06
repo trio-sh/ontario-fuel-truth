@@ -1,12 +1,14 @@
-import { FuelStation } from '@/lib/mockData';
+import { FuelStation } from '@/lib/fuelApi';
 import { StationCard } from './StationCard';
 
 interface ListViewProps {
   stations: FuelStation[];
   selectedFuelType: string;
+  onToggleFavorite?: (stationId: string) => void;
+  isFavorite?: (stationId: string) => boolean;
 }
 
-export const ListView = ({ stations, selectedFuelType }: ListViewProps) => {
+export const ListView = ({ stations, selectedFuelType, onToggleFavorite, isFavorite }: ListViewProps) => {
   const prices = stations
     .map(s => s.prices[selectedFuelType as keyof typeof s.prices])
     .filter((p): p is number => p !== undefined);
@@ -35,6 +37,8 @@ export const ListView = ({ stations, selectedFuelType }: ListViewProps) => {
             selectedFuelType={selectedFuelType}
             lowestPrice={lowestPrice}
             onNavigate={handleNavigate}
+            onToggleFavorite={onToggleFavorite}
+            isFavorite={isFavorite?.(station.id)}
           />
         ))}
       </div>
