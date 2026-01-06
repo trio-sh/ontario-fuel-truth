@@ -1,30 +1,65 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Header } from '@/components/Header';
 import { PriceStatsBar } from '@/components/PriceStatsBar';
 import { SearchFilters } from '@/components/SearchFilters';
 import { MapView } from '@/components/MapView';
 import { ListView } from '@/components/ListView';
 import { DashboardView } from '@/components/DashboardView';
-import { generateMockStations, calculateStats, FuelStation } from '@/lib/mockData';
+import { fetchFuelPrices, calculateStats, getCitiesForProvince, FuelStation, PROVINCES } from '@/lib/fuelApi';
 import { useToast } from '@/hooks/use-toast';
 
 const Index = () => {
   const { toast } = useToast();
   const [activeView, setActiveView] = useState<'map' | 'list' | 'dashboard'>('map');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [stations, setStations] = useState<FuelStation[]>([]);
+  const [selectedProvinces, setSelectedProvinces] = useState<string[]>(['Ontario']);
   const [selectedFuelType, setSelectedFuelType] = useState('regular');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCity, setSelectedCity] = useState('All Ontario');
+  const [selectedCity, setSelectedCity] = useState('All Cities');
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<'price' | 'distance' | 'updated'>('price');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  // Load stations on mount
+  // Fetch fuel prices from API
+  const loadFuelPrices = useCallback(async (provinces: string[], showToast = false) => {
+    try {
+      setIsRefreshing(true);
+      const response = await fetchFuelPrices(provinces);
+      
+      if (response.success && response.data) {
+        setStations(response.data);
+        setLastUpdated(response.lastUpdated);
+        
+        if (showToast) {
+          const officialSources = response.sources?.filter(s => s.official).map(s => s.province) || [];
+          toast({
+            title: "Prices Updated",
+            description: officialSources.length > 0 
+              ? `Official data from: ${officialSources.join(', ')}`
+              : "Latest fuel prices loaded successfully.",
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load fuel prices:', error);
+      toast({
+        title: "Error Loading Prices",
+        description: "Could not fetch latest prices. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRefreshing(false);
+      setIsLoading(false);
+    }
+  }, [toast]);
+
+  // Load stations on mount and when provinces change
   useEffect(() => {
-    const loadedStations = generateMockStations();
-    setStations(loadedStations);
-  }, []);
+    loadFuelPrices(selectedProvinces);
+  }, [selectedProvinces, loadFuelPrices]);
 
   // Get user location
   useEffect(() => {
@@ -43,6 +78,17 @@ const Index = () => {
       );
     }
   }, []);
+
+  // Get cities for selected provinces
+  const availableCities = useMemo(() => {
+    const allCities = new Set<string>();
+    selectedProvinces.forEach(province => {
+      getCitiesForProvince(stations, province).forEach(city => {
+        if (city !== 'All Cities') allCities.add(city);
+      });
+    });
+    return ['All Cities', ...Array.from(allCities).sort()];
+  }, [stations, selectedProvinces]);
 
   // Calculate distances when user location is available
   const stationsWithDistance = useMemo(() => {
@@ -69,6 +115,9 @@ const Index = () => {
   const filteredStations = useMemo(() => {
     let result = stationsWithDistance;
 
+    // Province filter
+    result = result.filter(s => selectedProvinces.includes(s.province));
+
     // Search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -77,12 +126,13 @@ const Index = () => {
           s.name.toLowerCase().includes(query) ||
           s.address.toLowerCase().includes(query) ||
           s.city.toLowerCase().includes(query) ||
-          s.postalCode.toLowerCase().includes(query)
+          s.postalCode.toLowerCase().includes(query) ||
+          s.province.toLowerCase().includes(query)
       );
     }
 
     // City filter
-    if (selectedCity !== 'All Ontario') {
+    if (selectedCity !== 'All Cities') {
       result = result.filter(s => s.city === selectedCity);
     }
 
@@ -105,29 +155,32 @@ const Index = () => {
     });
 
     return result;
-  }, [stationsWithDistance, searchQuery, selectedCity, selectedBrands, sortBy, selectedFuelType]);
+  }, [stationsWithDistance, selectedProvinces, searchQuery, selectedCity, selectedBrands, sortBy, selectedFuelType]);
 
   const stats = useMemo(
     () => calculateStats(filteredStations, selectedFuelType as keyof FuelStation['prices']),
     [filteredStations, selectedFuelType]
   );
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    const newStations = generateMockStations();
-    setStations(newStations);
-    
-    toast({
-      title: "Prices Updated",
-      description: "Latest prices from Ontario Government data sources.",
-    });
-    
-    setIsRefreshing(false);
+  const handleRefresh = () => {
+    loadFuelPrices(selectedProvinces, true);
   };
+
+  const handleProvincesChange = (provinces: string[]) => {
+    setSelectedProvinces(provinces);
+    setSelectedCity('All Cities'); // Reset city filter when provinces change
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-hero flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-muted-foreground">Loading fuel prices across Canada...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-hero">
@@ -136,6 +189,8 @@ const Index = () => {
         onViewChange={setActiveView}
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
+        selectedProvinces={selectedProvinces}
+        onProvincesChange={handleProvincesChange}
       />
 
       <PriceStatsBar
@@ -150,6 +205,7 @@ const Index = () => {
           onSearchChange={setSearchQuery}
           selectedCity={selectedCity}
           onCityChange={setSelectedCity}
+          cities={availableCities}
           selectedBrands={selectedBrands}
           onBrandsChange={setSelectedBrands}
           sortBy={sortBy}
@@ -183,19 +239,19 @@ const Index = () => {
       <footer className="border-t border-border/50 bg-background py-6">
         <div className="container mx-auto px-4 text-center">
           <p className="text-sm text-muted-foreground">
-            Data sourced from the{' '}
+            Data sourced from{' '}
             <a
               href="https://data.ontario.ca/dataset/fuels-price-survey-information"
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary hover:underline"
             >
-              Ontario Government Fuel Price Survey
+              Official Canadian Government Sources
             </a>
-            . Updated weekly.
+            . {lastUpdated && `Last updated: ${new Date(lastUpdated).toLocaleString()}`}
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            © 2025 Ontario Fuel Finder. Accurate prices you can trust.
+            © 2025 Canada Fuel Finder. Accurate prices you can trust across {PROVINCES.length} provinces.
           </p>
         </div>
       </footer>
