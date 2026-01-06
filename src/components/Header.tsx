@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Fuel, Map, List, BarChart3, Heart, Menu, X, RefreshCw, Shield } from 'lucide-react';
+import { Fuel, Map, List, BarChart3, Heart, Menu, X, RefreshCw, Shield, Bell, Route } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PROVINCES } from '@/lib/fuelApi';
@@ -11,6 +11,11 @@ interface HeaderProps {
   isRefreshing: boolean;
   selectedProvinces: string[];
   onProvincesChange: (provinces: string[]) => void;
+  onOpenFavorites: () => void;
+  onOpenAlerts: () => void;
+  onOpenRoutePlanner: () => void;
+  favoritesCount: number;
+  alertsCount: number;
 }
 
 export const Header = ({ 
@@ -20,6 +25,11 @@ export const Header = ({
   isRefreshing,
   selectedProvinces,
   onProvincesChange,
+  onOpenFavorites,
+  onOpenAlerts,
+  onOpenRoutePlanner,
+  favoritesCount,
+  alertsCount,
 }: HeaderProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showProvinceMenu, setShowProvinceMenu] = useState(false);
@@ -144,9 +154,42 @@ export const Header = ({
               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
               <span className="hidden lg:inline">Refresh</span>
             </Button>
+
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="hidden sm:flex relative"
+              onClick={onOpenRoutePlanner}
+            >
+              <Route className="h-4 w-4" />
+            </Button>
+
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="hidden sm:flex relative"
+              onClick={onOpenAlerts}
+            >
+              <Bell className="h-4 w-4" />
+              {alertsCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
+                  {alertsCount}
+                </span>
+              )}
+            </Button>
             
-            <Button variant="ghost" size="icon" className="hidden sm:flex">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="hidden sm:flex relative"
+              onClick={onOpenFavorites}
+            >
               <Heart className="h-4 w-4" />
+              {favoritesCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-warning text-warning-foreground text-xs rounded-full flex items-center justify-center">
+                  {favoritesCount}
+                </span>
+              )}
             </Button>
 
             {/* Mobile menu button */}

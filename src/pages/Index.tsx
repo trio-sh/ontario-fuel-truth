@@ -5,11 +5,19 @@ import { SearchFilters } from '@/components/SearchFilters';
 import { MapView } from '@/components/MapView';
 import { ListView } from '@/components/ListView';
 import { DashboardView } from '@/components/DashboardView';
+import { PriceAlertModal } from '@/components/PriceAlertModal';
+import { FavoritesPanel } from '@/components/FavoritesPanel';
+import { RoutePlanner } from '@/components/RoutePlanner';
 import { fetchFuelPrices, calculateStats, getCitiesForProvince, FuelStation, PROVINCES } from '@/lib/fuelApi';
+import { useFavorites } from '@/hooks/useFavorites';
+import { usePriceAlerts } from '@/hooks/usePriceAlerts';
 import { useToast } from '@/hooks/use-toast';
 
 const Index = () => {
   const { toast } = useToast();
+  const { favorites, toggleFavorite, isFavorite, clearFavorites } = useFavorites();
+  const { alerts, addAlert, removeAlert, toggleAlert, checkAlerts } = usePriceAlerts();
+  
   const [activeView, setActiveView] = useState<'map' | 'list' | 'dashboard'>('map');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -22,6 +30,11 @@ const Index = () => {
   const [sortBy, setSortBy] = useState<'price' | 'distance' | 'updated'>('price');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  
+  // Modal states
+  const [showAlerts, setShowAlerts] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [showRoutePlanner, setShowRoutePlanner] = useState(false);
 
   // Fetch fuel prices from API
   const loadFuelPrices = useCallback(async (provinces: string[], showToast = false) => {
@@ -191,6 +204,11 @@ const Index = () => {
         isRefreshing={isRefreshing}
         selectedProvinces={selectedProvinces}
         onProvincesChange={handleProvincesChange}
+        onOpenFavorites={() => setShowFavorites(true)}
+        onOpenAlerts={() => setShowAlerts(true)}
+        onOpenRoutePlanner={() => setShowRoutePlanner(true)}
+        favoritesCount={favorites.length}
+        alertsCount={alerts.filter(a => a.enabled).length}
       />
 
       <PriceStatsBar
@@ -225,6 +243,8 @@ const Index = () => {
           <ListView
             stations={filteredStations}
             selectedFuelType={selectedFuelType}
+            onToggleFavorite={toggleFavorite}
+            isFavorite={isFavorite}
           />
         )}
         {activeView === 'dashboard' && (
@@ -234,6 +254,34 @@ const Index = () => {
           />
         )}
       </main>
+
+      {/* Modals */}
+      <PriceAlertModal
+        isOpen={showAlerts}
+        onClose={() => setShowAlerts(false)}
+        alerts={alerts}
+        onAddAlert={addAlert}
+        onRemoveAlert={removeAlert}
+        onToggleAlert={toggleAlert}
+      />
+
+      <FavoritesPanel
+        isOpen={showFavorites}
+        onClose={() => setShowFavorites(false)}
+        stations={stations}
+        favorites={favorites}
+        onRemoveFavorite={toggleFavorite}
+        onClearAll={clearFavorites}
+        selectedFuelType={selectedFuelType}
+      />
+
+      <RoutePlanner
+        isOpen={showRoutePlanner}
+        onClose={() => setShowRoutePlanner(false)}
+        stations={filteredStations}
+        userLocation={userLocation}
+        selectedFuelType={selectedFuelType}
+      />
 
       {/* Footer */}
       <footer className="border-t border-border/50 bg-background py-6">

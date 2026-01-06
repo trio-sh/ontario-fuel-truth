@@ -1,5 +1,5 @@
 import { MapPin, Clock, Star, Navigation, ExternalLink } from 'lucide-react';
-import { FuelStation, FUEL_TYPES } from '@/lib/mockData';
+import { FuelStation, FUEL_TYPES } from '@/lib/fuelApi';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -8,10 +8,11 @@ interface StationCardProps {
   selectedFuelType: string;
   lowestPrice: number;
   onNavigate?: (station: FuelStation) => void;
-  onFavorite?: (station: FuelStation) => void;
+  onToggleFavorite?: (stationId: string) => void;
+  isFavorite?: boolean;
 }
 
-export const StationCard = ({ station, selectedFuelType, lowestPrice, onNavigate, onFavorite }: StationCardProps) => {
+export const StationCard = ({ station, selectedFuelType, lowestPrice, onNavigate, onToggleFavorite, isFavorite = false }: StationCardProps) => {
   const currentPrice = station.prices[selectedFuelType as keyof typeof station.prices];
   const isLowest = currentPrice === lowestPrice;
   const lastUpdated = new Date(station.lastUpdated);
@@ -115,8 +116,13 @@ export const StationCard = ({ station, selectedFuelType, lowestPrice, onNavigate
             </div>
 
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onFavorite?.(station)}>
-                <Star className="h-4 w-4" />
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className={cn("h-8 w-8", isFavorite && "text-warning")} 
+                onClick={() => onToggleFavorite?.(station.id)}
+              >
+                <Star className={cn("h-4 w-4", isFavorite && "fill-warning")} />
               </Button>
               <Button variant="outline" size="sm" className="h-8" onClick={() => onNavigate?.(station)}>
                 <ExternalLink className="h-3 w-3 mr-1" />
