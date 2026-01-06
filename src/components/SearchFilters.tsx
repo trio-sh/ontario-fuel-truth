@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Search, MapPin, Filter, ChevronDown, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { CITIES, BRANDS } from '@/lib/mockData';
+import { BRANDS } from '@/lib/fuelApi';
 import { cn } from '@/lib/utils';
 
 interface SearchFiltersProps {
@@ -10,6 +10,7 @@ interface SearchFiltersProps {
   onSearchChange: (query: string) => void;
   selectedCity: string;
   onCityChange: (city: string) => void;
+  cities: string[];
   selectedBrands: string[];
   onBrandsChange: (brands: string[]) => void;
   sortBy: 'price' | 'distance' | 'updated';
@@ -21,6 +22,7 @@ export const SearchFilters = ({
   onSearchChange,
   selectedCity,
   onCityChange,
+  cities,
   selectedBrands,
   onBrandsChange,
   sortBy,
@@ -39,12 +41,12 @@ export const SearchFilters = ({
 
   const clearFilters = () => {
     onSearchChange('');
-    onCityChange('All Ontario');
+    onCityChange('All Cities');
     onBrandsChange([]);
     onSortChange('price');
   };
 
-  const hasActiveFilters = searchQuery || selectedCity !== 'All Ontario' || selectedBrands.length > 0;
+  const hasActiveFilters = searchQuery || selectedCity !== 'All Cities' || selectedBrands.length > 0;
 
   return (
     <div className="border-b border-border/50 bg-background">
@@ -76,7 +78,7 @@ export const SearchFilters = ({
 
             {showCityDropdown && (
               <div className="absolute top-full left-0 right-0 sm:right-auto mt-2 w-full sm:w-64 bg-popover border border-border rounded-lg shadow-card z-50 max-h-64 overflow-y-auto animate-scale-in">
-                {CITIES.map(city => (
+                {cities.map(city => (
                   <button
                     key={city}
                     onClick={() => {
@@ -105,7 +107,7 @@ export const SearchFilters = ({
             Filters
             {hasActiveFilters && (
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-foreground text-primary text-xs">
-                {(selectedBrands.length || 0) + (selectedCity !== 'All Ontario' ? 1 : 0)}
+                {(selectedBrands.length || 0) + (selectedCity !== 'All Cities' ? 1 : 0)}
               </span>
             )}
           </Button>

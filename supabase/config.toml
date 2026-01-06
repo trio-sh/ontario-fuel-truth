@@ -1,0 +1,4 @@
+project_id = "cigvezhgksdeieekyyrh"
+
+[functions.fetch-fuel-prices]
+verify_jwt = false
