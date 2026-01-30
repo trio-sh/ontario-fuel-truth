@@ -2,3 +2,9 @@ project_id = "cigvezhgksdeieekyyrh"
 
 [functions.fetch-fuel-prices]
 verify_jwt = false
+
+[functions.send-email]
+verify_jwt = false
+
+[functions.realtime-notify]
+verify_jwt = false
