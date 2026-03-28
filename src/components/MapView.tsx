@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { FuelStation, FUEL_TYPES } from '@/lib/mockData';
+import { FuelStation, FUEL_TYPES } from '@/lib/fuelApi';
 import { MapPin, Navigation, Star, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -24,22 +24,24 @@ interface MapViewProps {
 // Custom marker icon based on price
 const createPriceIcon = (price: number, isLowest: boolean, isHighest: boolean) => {
   const color = isLowest ? '#10b981' : isHighest ? '#ef4444' : '#f59e0b';
-  
+  const shadowColor = isLowest ? 'rgba(16,185,129,0.3)' : isHighest ? 'rgba(239,68,68,0.3)' : 'rgba(245,158,11,0.2)';
+
   return L.divIcon({
     className: 'custom-price-marker',
     html: `
       <div style="
         background: ${color};
         color: white;
-        padding: 4px 8px;
-        border-radius: 8px;
+        padding: 5px 10px;
+        border-radius: 10px;
         font-size: 12px;
-        font-weight: 600;
-        font-family: Inter, sans-serif;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        font-weight: 700;
+        font-family: Inter, system-ui, sans-serif;
+        box-shadow: 0 4px 12px ${shadowColor}, 0 2px 4px rgba(0,0,0,0.2);
         white-space: nowrap;
         transform: translate(-50%, -100%);
         position: relative;
+        letter-spacing: -0.02em;
       ">
         $${price.toFixed(2)}
         <div style="
@@ -63,27 +65,27 @@ const createPriceIcon = (price: number, isLowest: boolean, isHighest: boolean) =
 // Component to recenter map
 const MapController = ({ center }: { center: [number, number] }) => {
   const map = useMap();
-  
+
   useEffect(() => {
     map.setView(center, map.getZoom());
   }, [center, map]);
-  
+
   return null;
 };
 
 export const MapView = ({ stations, selectedFuelType, userLocation }: MapViewProps) => {
   const [selectedStation, setSelectedStation] = useState<FuelStation | null>(null);
-  
-  // Ontario center coordinates
-  const defaultCenter: [number, number] = [44.0, -79.5];
+
+  // Canada center coordinates
+  const defaultCenter: [number, number] = [50.0, -85.0];
   const center = userLocation ? [userLocation.lat, userLocation.lng] as [number, number] : defaultCenter;
 
   // Calculate price ranges
   const prices = stations
     .map(s => s.prices[selectedFuelType as keyof typeof s.prices])
     .filter((p): p is number => p !== undefined);
-  const lowestPrice = Math.min(...prices);
-  const highestPrice = Math.max(...prices);
+  const lowestPrice = prices.length > 0 ? Math.min(...prices) : 0;
+  const highestPrice = prices.length > 0 ? Math.max(...prices) : 0;
 
   const handleNavigate = (station: FuelStation) => {
     window.open(
@@ -96,7 +98,7 @@ export const MapView = ({ stations, selectedFuelType, userLocation }: MapViewPro
     <div className="relative h-[calc(100vh-280px)] min-h-[400px]">
       <MapContainer
         center={center}
-        zoom={8}
+        zoom={userLocation ? 8 : 5}
         className="h-full w-full"
         zoomControl={false}
       >
@@ -104,14 +106,14 @@ export const MapView = ({ stations, selectedFuelType, userLocation }: MapViewPro
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
         />
-        
+
         {stations.map(station => {
           const price = station.prices[selectedFuelType as keyof typeof station.prices];
           if (!price) return null;
-          
+
           const isLowest = price === lowestPrice;
           const isHighest = price === highestPrice;
-          
+
           return (
             <Marker
               key={station.id}
@@ -122,8 +124,8 @@ export const MapView = ({ stations, selectedFuelType, userLocation }: MapViewPro
               }}
             >
               <Popup>
-                <StationPopup 
-                  station={station} 
+                <StationPopup
+                  station={station}
                   selectedFuelType={selectedFuelType}
                   isLowest={isLowest}
                   onNavigate={handleNavigate}
@@ -140,36 +142,36 @@ export const MapView = ({ stations, selectedFuelType, userLocation }: MapViewPro
               className: 'user-location-marker',
               html: `
                 <div style="
-                  width: 20px;
-                  height: 20px;
+                  width: 22px;
+                  height: 22px;
                   background: #3b82f6;
                   border: 3px solid white;
                   border-radius: 50%;
-                  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.5);
+                  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2), 0 2px 8px rgba(59, 130, 246, 0.4);
                 "></div>
               `,
-              iconSize: [20, 20],
-              iconAnchor: [10, 10],
+              iconSize: [22, 22],
+              iconAnchor: [11, 11],
             })}
           />
         )}
       </MapContainer>
 
-      {/* Map Legend */}
-      <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur-sm border border-border rounded-lg p-3 shadow-card z-[1000]">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Price Legend</p>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs">
-            <div className="w-3 h-3 rounded-full bg-cheap" />
-            <span className="text-foreground">Lowest</span>
+      {/* Map Legend - Modern glassmorphism */}
+      <div className="absolute bottom-4 left-4 bg-card/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-4 shadow-2xl shadow-black/30 z-[1000]">
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2.5">Price Legend</p>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 text-xs">
+            <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30" />
+            <span className="text-foreground font-medium">Lowest Price</span>
           </div>
-          <div className="flex items-center gap-2 text-xs">
-            <div className="w-3 h-3 rounded-full bg-warning" />
-            <span className="text-foreground">Average</span>
+          <div className="flex items-center gap-2.5 text-xs">
+            <div className="w-3 h-3 rounded-full bg-amber-500 shadow-lg shadow-amber-500/30" />
+            <span className="text-foreground font-medium">Average</span>
           </div>
-          <div className="flex items-center gap-2 text-xs">
-            <div className="w-3 h-3 rounded-full bg-expensive" />
-            <span className="text-foreground">Highest</span>
+          <div className="flex items-center gap-2.5 text-xs">
+            <div className="w-3 h-3 rounded-full bg-rose-500 shadow-lg shadow-rose-500/30" />
+            <span className="text-foreground font-medium">Highest Price</span>
           </div>
         </div>
       </div>
@@ -196,8 +198,8 @@ const StationPopup = ({ station, selectedFuelType, isLowest, onNavigate }: Stati
           <p className="text-xs text-muted-foreground">{station.brand}</p>
         </div>
         {isLowest && (
-          <span className="px-2 py-0.5 bg-cheap/20 text-cheap text-xs font-medium rounded-full">
-            LOWEST
+          <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded-full">
+            Best
           </span>
         )}
       </div>
@@ -215,14 +217,14 @@ const StationPopup = ({ station, selectedFuelType, isLowest, onNavigate }: Stati
             <div
               key={type}
               className={cn(
-                "px-2 py-1.5 rounded-md text-center",
-                type === selectedFuelType ? "bg-primary/20" : "bg-secondary/50"
+                "px-2 py-1.5 rounded-lg text-center",
+                type === selectedFuelType ? "bg-amber-500/15" : "bg-white/[0.04]"
               )}
             >
-              <p className="text-xs text-muted-foreground">{fuelInfo?.label}</p>
+              <p className="text-[10px] text-muted-foreground">{fuelInfo?.label}</p>
               <p className={cn(
                 "text-sm font-bold",
-                type === selectedFuelType ? "text-primary" : "text-foreground"
+                type === selectedFuelType ? "text-amber-400" : "text-foreground"
               )}>
                 ${price.toFixed(3)}
               </p>
@@ -231,12 +233,12 @@ const StationPopup = ({ station, selectedFuelType, isLowest, onNavigate }: Stati
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-2 border-t border-border/50">
+      <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <Clock className="h-3 w-3" />
           {daysAgo === 0 ? 'Today' : `${daysAgo}d ago`}
         </span>
-        <Button size="sm" className="h-7 text-xs" onClick={() => onNavigate(station)}>
+        <Button size="sm" className="h-7 text-xs rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 shadow-lg shadow-amber-500/20" onClick={() => onNavigate(station)}>
           <Navigation className="h-3 w-3 mr-1" />
           Navigate
         </Button>

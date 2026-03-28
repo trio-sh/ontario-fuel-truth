@@ -12,12 +12,13 @@ import { fetchFuelPrices, calculateStats, getCitiesForProvince, FuelStation, PRO
 import { useFavorites } from '@/hooks/useFavorites';
 import { usePriceAlerts } from '@/hooks/usePriceAlerts';
 import { useToast } from '@/hooks/use-toast';
+import { Fuel, Shield } from 'lucide-react';
 
 const Index = () => {
   const { toast } = useToast();
   const { favorites, toggleFavorite, isFavorite, clearFavorites } = useFavorites();
   const { alerts, addAlert, removeAlert, toggleAlert, checkAlerts } = usePriceAlerts();
-  
+
   const [activeView, setActiveView] = useState<'map' | 'list' | 'dashboard'>('map');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,7 +31,7 @@ const Index = () => {
   const [sortBy, setSortBy] = useState<'price' | 'distance' | 'updated'>('price');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
-  
+
   // Modal states
   const [showAlerts, setShowAlerts] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
@@ -41,16 +42,16 @@ const Index = () => {
     try {
       setIsRefreshing(true);
       const response = await fetchFuelPrices(provinces);
-      
+
       if (response.success && response.data) {
         setStations(response.data);
         setLastUpdated(response.lastUpdated);
-        
+
         if (showToast) {
           const officialSources = response.sources?.filter(s => s.official).map(s => s.province) || [];
           toast({
             title: "Prices Updated",
-            description: officialSources.length > 0 
+            description: officialSources.length > 0
               ? `Official data from: ${officialSources.join(', ')}`
               : "Latest fuel prices loaded successfully.",
           });
@@ -186,17 +187,30 @@ const Index = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-muted-foreground">Loading fuel prices across Canada...</p>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-6">
+          <div className="relative">
+            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mx-auto shadow-2xl shadow-amber-500/30">
+              <Fuel className="h-9 w-9 text-white" />
+            </div>
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-400 rounded-full border-4 border-background animate-pulse" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Canada FuelFinder</h2>
+            <p className="text-sm text-muted-foreground mt-1">Loading fuel prices across Canada...</p>
+          </div>
+          <div className="flex items-center justify-center gap-1.5">
+            <div className="w-2 h-2 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+            <div className="w-2 h-2 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+            <div className="w-2 h-2 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
+    <div className="min-h-screen bg-background">
       <Header
         activeView={activeView}
         onViewChange={setActiveView}
@@ -284,23 +298,40 @@ const Index = () => {
       />
 
       {/* Footer */}
-      <footer className="border-t border-border/50 bg-background py-6">
-        <div className="container mx-auto px-4 text-center">
-          <p className="text-sm text-muted-foreground">
-            Data sourced from{' '}
-            <a
-              href="https://data.ontario.ca/dataset/fuels-price-survey-information"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              Official Canadian Government Sources
-            </a>
-            . {lastUpdated && `Last updated: ${new Date(lastUpdated).toLocaleString()}`}
-          </p>
-          <p className="text-xs text-muted-foreground mt-2">
-            © 2025 Canada Fuel Finder. Accurate prices you can trust across {PROVINCES.length} provinces.
-          </p>
+      <footer className="border-t border-white/[0.04] bg-background">
+        <div className="container mx-auto px-4 sm:px-6 py-8">
+          <div className="flex flex-col items-center text-center space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-600">
+                <Fuel className="h-4 w-4 text-white" />
+              </div>
+              <span className="text-sm font-bold text-foreground">
+                Canada Fuel<span className="text-amber-500">Finder</span>
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Shield className="h-3.5 w-3.5 text-emerald-400" />
+              <p className="text-xs text-muted-foreground">
+                Data sourced from{' '}
+                <a
+                  href="https://data.ontario.ca/dataset/fuels-price-survey-information"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-amber-400 hover:text-amber-300 transition-colors"
+                >
+                  Official Canadian Government Sources
+                </a>
+              </p>
+            </div>
+            {lastUpdated && (
+              <p className="text-[11px] text-muted-foreground/70">
+                Last updated: {new Date(lastUpdated).toLocaleString()}
+              </p>
+            )}
+            <p className="text-[11px] text-muted-foreground/50">
+              © {new Date().getFullYear()} Canada FuelFinder. Accurate prices across {PROVINCES.length} provinces.
+            </p>
+          </div>
         </div>
       </footer>
     </div>

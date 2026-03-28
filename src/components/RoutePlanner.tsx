@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Route, MapPin, Navigation, X, Search, Fuel } from 'lucide-react';
+import { Route, MapPin, Navigation, X, Search, Fuel, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FuelStation } from '@/lib/fuelApi';
@@ -52,12 +52,12 @@ export const RoutePlanner = ({
   const handleSearch = () => {
     const normalized = destination.toLowerCase().trim();
     const coords = cityCoords[normalized];
-    
+
     if (coords) {
       setDestinationCoords(coords);
     } else {
       // Try partial match
-      const match = Object.entries(cityCoords).find(([city]) => 
+      const match = Object.entries(cityCoords).find(([city]) =>
         city.includes(normalized) || normalized.includes(city)
       );
       if (match) {
@@ -89,17 +89,15 @@ export const RoutePlanner = ({
     const start = userLocation;
     const end = destinationCoords;
     const totalDist = getDistance(start.lat, start.lng, end.lat, end.lng);
-    
-    // Get stations that are roughly along the route (within 20km of the line)
+
     const routeStops: RouteStop[] = [];
-    
-    // Sort stations by distance from start
+
     const sortedStations = stations
       .map(station => {
         const distFromStart = getDistance(start.lat, start.lng, station.lat, station.lng);
         const distFromEnd = getDistance(station.lat, station.lng, end.lat, end.lng);
         const detour = distFromStart + distFromEnd - totalDist;
-        
+
         return {
           station,
           distFromStart,
@@ -107,13 +105,12 @@ export const RoutePlanner = ({
           detour,
         };
       })
-      .filter(s => s.detour < 30 && s.distFromStart < totalDist) // Max 30km detour
+      .filter(s => s.detour < 30 && s.distFromStart < totalDist)
       .sort((a, b) => a.distFromStart - b.distFromStart);
 
-    // Pick cheapest station every ~100km
     let lastStop = start;
     let cumulativeDist = 0;
-    const interval = 100; // km between suggested stops
+    const interval = 100;
 
     for (let targetDist = interval; targetDist < totalDist; targetDist += interval) {
       const nearbyStations = sortedStations.filter(
@@ -121,7 +118,6 @@ export const RoutePlanner = ({
       );
 
       if (nearbyStations.length > 0) {
-        // Get cheapest in this range
         const cheapest = nearbyStations.reduce((best, current) => {
           const bestPrice = best.station.prices[selectedFuelType as keyof typeof best.station.prices] ?? Infinity;
           const currentPrice = current.station.prices[selectedFuelType as keyof typeof current.station.prices] ?? Infinity;
@@ -141,7 +137,7 @@ export const RoutePlanner = ({
       }
     }
 
-    return routeStops.slice(0, 5); // Max 5 stops
+    return routeStops.slice(0, 5);
   }, [userLocation, destinationCoords, stations, selectedFuelType]);
 
   const totalDistance = useMemo(() => {
@@ -153,92 +149,99 @@ export const RoutePlanner = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={onClose} />
-      
-      <div className="relative w-full max-w-lg mx-4 bg-card border border-border rounded-2xl shadow-card animate-scale-in max-h-[85vh] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="relative w-full max-w-lg mx-4 bg-card/95 backdrop-blur-2xl border border-white/[0.08] rounded-3xl shadow-2xl shadow-black/50 max-h-[85vh] overflow-hidden flex flex-col animate-scale-in">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border/50 shrink-0">
+        <div className="flex items-center justify-between p-5 border-b border-white/[0.06] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
-              <Route className="h-5 w-5 text-accent" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
+              <Compass className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Route Planner</h2>
-              <p className="text-sm text-muted-foreground">Find cheapest stations on your route</p>
+              <h2 className="text-base font-bold text-foreground">Route Planner</h2>
+              <p className="text-xs text-muted-foreground">Find cheapest stops on your route</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose}>
+          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-white/[0.06]">
             <X className="h-5 w-5" />
           </Button>
         </div>
 
         {/* Search */}
-        <div className="p-4 border-b border-border/50 bg-secondary/30 shrink-0">
+        <div className="p-5 border-b border-white/[0.06] bg-white/[0.02] shrink-0">
           <div className="flex items-center gap-2 mb-3">
-            <div className="flex items-center gap-2 flex-1 text-sm">
-              <div className="w-3 h-3 rounded-full bg-primary" />
-              <span className="text-muted-foreground">
+            <div className="flex items-center gap-2.5 flex-1 text-sm">
+              <div className="w-3 h-3 rounded-full bg-blue-500 shadow-lg shadow-blue-500/30" />
+              <span className="text-muted-foreground text-xs font-medium">
                 {userLocation ? 'Your Location' : 'Location not available'}
               </span>
             </div>
           </div>
-          
+
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 placeholder="Enter destination city..."
-                className="pl-10"
+                className="pl-10 h-10 bg-white/[0.03] border-white/[0.08] rounded-xl focus:border-amber-500/50 focus:ring-amber-500/20"
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               />
             </div>
-            <Button onClick={handleSearch}>
+            <Button
+              onClick={handleSearch}
+              className="h-10 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 shadow-lg shadow-amber-500/20 px-4"
+            >
               <Search className="h-4 w-4" />
             </Button>
           </div>
-          
-          <p className="text-xs text-muted-foreground mt-2">
+
+          <p className="text-[11px] text-muted-foreground mt-2.5">
             Try: Toronto, Montreal, Vancouver, Calgary, Ottawa...
           </p>
         </div>
 
         {/* Results */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-5">
           {!isSearching ? (
-            <div className="text-center py-8">
-              <Route className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">Plan Your Route</h3>
-              <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+            <div className="text-center py-10">
+              <div className="w-20 h-20 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mx-auto mb-5">
+                <Route className="h-8 w-8 text-muted-foreground/30" />
+              </div>
+              <h3 className="text-base font-semibold text-foreground mb-2">Plan Your Route</h3>
+              <p className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
                 Enter your destination to see the cheapest fuel stations along the way
               </p>
             </div>
           ) : destinationCoords ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg">
+              <div className="flex items-center justify-between p-4 bg-white/[0.03] border border-white/[0.06] rounded-2xl">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Total Distance</p>
-                  <p className="text-xs text-muted-foreground">Approximate route</p>
+                  <p className="text-sm font-semibold text-foreground">Total Distance</p>
+                  <p className="text-[11px] text-muted-foreground">Approximate route</p>
                 </div>
-                <p className="text-xl font-bold text-primary">{totalDistance.toFixed(0)} km</p>
+                <p className="text-2xl font-extrabold text-amber-400 tabular-nums tracking-tight">{totalDistance.toFixed(0)} km</p>
               </div>
 
               {routeStations.length === 0 ? (
-                <div className="text-center py-6">
-                  <Fuel className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-                  <p className="text-muted-foreground">No stations found along this route</p>
+                <div className="text-center py-8">
+                  <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mx-auto mb-4">
+                    <Fuel className="h-6 w-6 text-muted-foreground/30" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">No stations found along this route</p>
                 </div>
               ) : (
                 <>
-                  <p className="text-sm font-medium text-foreground">
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                     Recommended Stops ({routeStations.length})
                   </p>
-                  
+
                   <div className="space-y-3">
                     {routeStations.map((stop, index) => {
                       const price = stop.station.prices[selectedFuelType as keyof typeof stop.station.prices];
-                      
+
                       return (
                         <div
                           key={stop.station.id}
@@ -247,36 +250,36 @@ export const RoutePlanner = ({
                           {/* Timeline */}
                           <div className="absolute left-0 top-0 bottom-0 w-6 flex flex-col items-center">
                             <div className={cn(
-                              "w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold",
-                              index === 0 ? "bg-cheap text-cheap-foreground" : "bg-primary text-primary-foreground"
+                              "w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold shrink-0",
+                              index === 0 ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"
                             )}>
                               {index + 1}
                             </div>
                             {index < routeStations.length - 1 && (
-                              <div className="flex-1 w-0.5 bg-border/50 my-1" />
+                              <div className="flex-1 w-0.5 bg-white/[0.06] my-1" />
                             )}
                           </div>
 
                           {/* Station Card */}
-                          <div className="bg-secondary/50 border border-border/50 rounded-lg p-3">
+                          <div className="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-4 hover:border-white/[0.1] transition-colors">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 flex-1">
-                                <p className="font-medium text-foreground truncate">{stop.station.name}</p>
-                                <p className="text-sm text-muted-foreground truncate">
+                                <p className="font-semibold text-foreground truncate text-sm">{stop.station.name}</p>
+                                <p className="text-xs text-muted-foreground truncate">
                                   {stop.station.city}, {stop.station.province}
                                 </p>
-                                <p className="text-xs text-muted-foreground mt-1">
+                                <p className="text-[10px] text-muted-foreground/70 mt-1 font-medium">
                                   {stop.cumulativeDistance.toFixed(0)} km from start
                                 </p>
                               </div>
                               <div className="text-right shrink-0">
-                                <p className="text-lg font-bold text-cheap">
-                                  ${price?.toFixed(3) || 'N/A'}
+                                <p className="text-lg font-extrabold text-emerald-400 tabular-nums tracking-tight">
+                                  {price ? `$${price.toFixed(3)}` : 'N/A'}
                                 </p>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 text-xs"
+                                  className="h-7 text-[11px] rounded-full hover:bg-white/[0.06] px-2"
                                   onClick={() => window.open(
                                     `https://www.google.com/maps/dir/?api=1&destination=${stop.station.lat},${stop.station.lng}`,
                                     '_blank'
@@ -296,10 +299,12 @@ export const RoutePlanner = ({
               )}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <MapPin className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="text-muted-foreground">City not found</p>
-              <p className="text-xs text-muted-foreground mt-1">
+            <div className="text-center py-10">
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mx-auto mb-4">
+                <MapPin className="h-6 w-6 text-muted-foreground/30" />
+              </div>
+              <p className="text-sm text-muted-foreground">City not found</p>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                 Try a major Canadian city like Toronto, Montreal, or Vancouver
               </p>
             </div>
